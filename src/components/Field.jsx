@@ -51,7 +51,7 @@ export function PasswordField({ id, label, hint, error, className = '', ...input
           onClick={() => setShown((s) => !s)}
           aria-pressed={shown}
           aria-label={shown ? 'Hide password' : 'Show password'}
-          className="absolute right-1 top-1/2 min-h-9 -translate-y-1/2 rounded-lg px-3 text-xs font-bold text-accent hover:bg-black/5 dark:hover:bg-white/10"
+          className="absolute right-1 top-1/2 min-h-10 -translate-y-1/2 rounded-lg px-3 text-xs font-bold text-accent hover:bg-black/5 dark:hover:bg-white/10"
         >
           {shown ? 'Hide' : 'Show'}
         </button>
