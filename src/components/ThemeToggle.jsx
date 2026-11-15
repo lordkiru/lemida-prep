@@ -35,7 +35,7 @@ export default function ThemeToggle() {
           type="button"
           aria-pressed={theme === o.value}
           onClick={() => choose(o.value)}
-          className={`min-h-9 rounded-[0.6rem] px-3 text-xs font-semibold ${
+          className={`min-h-10 rounded-[0.6rem] px-3 text-xs font-semibold ${
             theme === o.value ? 'bg-button text-button-fg' : 'text-fg hover:bg-black/5 dark:hover:bg-white/10'
           }`}
         >
