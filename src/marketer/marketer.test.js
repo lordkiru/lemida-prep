@@ -50,7 +50,7 @@ test('the earning rules are explained with the server\'s numbers, and withdrawal
 })
 
 test('the message a marketer shares carries the link', () => {
-  assert.equal(shareMessage('https://prep.lemidaitsolutions.com/?ref=FEST2026'), 'Practise for WAEC and NECO on Lemida Exam Prep: https://prep.lemidaitsolutions.com/?ref=FEST2026')
+  assert.equal(shareMessage('https://prep.lemidaitsolutions.com/?ref=FEST2026'), 'Practise for WAEC, NECO and JAMB on Lemida Exam Prep: https://prep.lemidaitsolutions.com/?ref=FEST2026')
 })
 
 // ---------- the API calls ----------

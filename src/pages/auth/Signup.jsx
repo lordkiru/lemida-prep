@@ -62,7 +62,7 @@ export default function Signup() {
       <h1 id="signup-title" className="mb-1 text-2xl font-extrabold">
         Create your account
       </h1>
-      <p className="mb-5 text-muted">Practice for your SS2 and SS3 exams. It takes a minute.</p>
+      <p className="mb-5 text-muted">Practise for WAEC, NECO and JAMB. It takes a minute.</p>
 
       <form onSubmit={submit} noValidate className="grid gap-4">
         {formError && <Notice kind="error">{formError}</Notice>}

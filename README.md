@@ -1,6 +1,6 @@
 # Lemida Exam Prep
 
-A phone-first practice app for SS2 and SS3 students preparing for WAEC and NECO. It is installable (a PWA) and works well
+A phone-first practice app for students preparing for WAEC, NECO and JAMB. It is installable (a PWA) and works well
 on a PC too. This repository is the **front end**; the API is `lemida-server` (the `/api/prep` routes).
 
 > **Status: foundation + accounts + practice.** The shell, the design tokens, the theme switch, the PWA setup, the API connection and now
