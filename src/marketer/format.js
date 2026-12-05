@@ -30,4 +30,4 @@ export function earnNote(rules) {
 }
 
 // What a marketer can send to a student: the message and the link
-export const shareMessage = (link) => `Practise for WAEC and NECO on Lemida Exam Prep: ${link}`
+export const shareMessage = (link) => `Practise for WAEC, NECO and JAMB on Lemida Exam Prep: ${link}`

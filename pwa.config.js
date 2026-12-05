@@ -12,7 +12,7 @@ export const pwaOptions = {
   manifest: {
     name: 'Lemida Exam Prep',
     short_name: 'Exam Prep',
-    description: 'Practice for your SS2 and SS3 exams on your phone.',
+    description: 'Practise for WAEC, NECO and JAMB on your phone.',
     theme_color: THEME_COLOR,
     background_color: THEME_COLOR,
     display: 'standalone',
