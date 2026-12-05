@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import Notice from '../components/Notice'
 import ReportQuestion from '../components/ReportQuestion'
+import { JAMB, subjectLabel } from '../exams'
 import { durationLabel, labelTone, optionLetter } from '../practice/helpers'
 
 const FILTERS = [
@@ -39,11 +40,11 @@ export default function MockResult() {
   }, [mockId, navigate])
 
   // another paper of the same length and time (the server refuses it, with a plain message, if that is no longer possible)
-  async function again(subject, questions, seconds) {
+  async function again({ subject, exam, total: questions, durationSeconds: seconds }) {
     setBusy(true)
     setStartError('')
     try {
-      const data = await api.mocks.start({ subject, questions, minutes: seconds && seconds % 60 === 0 ? seconds / 60 : undefined })
+      const data = await api.mocks.start({ subject, exam, questions, minutes: seconds && seconds % 60 === 0 ? seconds / 60 : undefined })
       navigate(`/mocks/${data.mock.id}`)
     } catch (err) {
       setStartError(err.message)
@@ -86,7 +87,9 @@ export default function MockResult() {
   return (
     <section aria-labelledby="page-title">
       <div className="glass mb-5 p-6 text-center sm:p-8">
-        <p className="m-0 text-sm font-semibold text-muted">Mock exam · {m.subject}</p>
+        <p className="m-0 text-sm font-semibold text-muted">
+          {m.exam === JAMB ? 'JAMB mock' : 'Mock exam'} · {subjectLabel(m.subject, m.exam)}
+        </p>
         <h1 id="page-title" className="mb-1 mt-2 text-5xl font-extrabold">
           {m.correct} <span className="text-muted">/ {m.total}</span>
         </h1>
@@ -104,7 +107,7 @@ export default function MockResult() {
         )}
         {startError && <Notice kind="error" className="mt-4 text-left">{startError}</Notice>}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => again(m.subject, m.total, m.durationSeconds)}>
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => again(m)}>
             {busy ? 'Starting...' : 'Take another mock'}
           </button>
           {wrong.length > 0 && (
@@ -116,7 +119,9 @@ export default function MockResult() {
             All mock exams
           </Link>
         </div>
-        <p className="mb-0 mt-4 text-xs text-muted">This label is only for practice. It is not a WAEC or NECO grade and does not predict one.</p>
+        <p className="mb-0 mt-4 text-xs text-muted">
+          This label is only for practice. {m.exam === JAMB ? 'It is not a JAMB score and does not predict one.' : 'It is not a WAEC or NECO grade and does not predict one.'}
+        </p>
       </div>
 
       {m.byTopic.length > 0 && (

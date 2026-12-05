@@ -1,12 +1,32 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { useAuth } from '../auth/authContext'
+import ExamSwitch from '../components/ExamSwitch'
 import Notice from '../components/Notice'
 import { practiceGate } from '../billing'
+import { subjectLabel } from '../exams'
 import { ofLabel, questionsLabel, seenPercent } from '../practice/helpers'
+import { useTrack } from '../useTrack'
 
 // Practice: the student's own subjects, how much of each they have seen, and a button to start or carry on.
 export default function Practice() {
+  const { user } = useAuth()
+  const [track, tracks, chooseTrack] = useTrack(user)
+  return (
+    <section aria-labelledby="page-title">
+      <h1 id="page-title" className="mb-1 text-2xl font-extrabold">
+        Practice
+      </h1>
+      <p className="mb-5 text-muted">Choose a subject. Each round is up to 10 questions, and you see the answer after every one.</p>
+      <ExamSwitch user={user} track={track} tracks={tracks} onChoose={chooseTrack} />
+      {/* a new list for each exam, so nothing carries over from the other one */}
+      <SubjectList key={track} track={track} />
+    </section>
+  )
+}
+
+function SubjectList({ track }) {
   const navigate = useNavigate()
   const [state, setState] = useState({ status: 'loading', subjects: [], error: '' })
   const [attempt, setAttempt] = useState(0)
@@ -16,19 +36,19 @@ export default function Practice() {
   useEffect(() => {
     let cancelled = false
     api.practice
-      .subjects()
+      .subjects(track)
       .then((data) => !cancelled && setState({ status: 'ready', subjects: data.subjects, error: '' }))
       .catch((err) => !cancelled && setState({ status: 'error', subjects: [], error: err.message }))
     return () => {
       cancelled = true
     }
-  }, [attempt])
+  }, [attempt, track])
 
   async function start(subject, restart = false) {
     setBusy(subject)
     setErrors((e) => ({ ...e, [subject]: '' }))
     try {
-      const data = await api.practice.start({ subject, restart })
+      const data = await api.practice.start({ subject, exam: track, restart })
       navigate(`/practice/session/${data.session.id}`)
     } catch (err) {
       setErrors((e) => ({ ...e, [subject]: err.message }))
@@ -39,12 +59,7 @@ export default function Practice() {
   }
 
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title" className="mb-1 text-2xl font-extrabold">
-        Practice
-      </h1>
-      <p className="mb-5 text-muted">Choose a subject. Each round is up to 10 questions, and you see the answer after every one.</p>
-
+    <>
       {state.status === 'loading' && (
         <p role="status" className="text-muted">
           Loading your subjects...
@@ -75,7 +90,7 @@ export default function Practice() {
             return (
               <li key={s.name} className="glass flex flex-col gap-3 p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="m-0 text-lg font-extrabold">{s.name}</h2>
+                  <h2 className="m-0 text-lg font-extrabold">{subjectLabel(s.name, track)}</h2>
                   {!ready && <span className="chip-amber shrink-0">Coming soon</span>}
                 </div>
 
@@ -84,7 +99,7 @@ export default function Practice() {
                     <p className="m-0 text-sm text-muted">
                       {questionsLabel(s.available)} ready. You have seen {ofLabel(s.seen, s.available)}.
                     </p>
-                    <div className="meter" role="progressbar" aria-label={`${s.name}: questions seen`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                    <div className="meter" role="progressbar" aria-label={`${subjectLabel(s.name, track)}: questions seen`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                       <div className="meter-fill" style={{ width: `${percent}%` }} />
                     </div>
                     {s.seen >= s.available && !s.active && !gate.blocked && <p className="m-0 text-sm font-semibold">You have seen every question here, so a new round is revision: we start with the ones you missed.</p>}
@@ -137,6 +152,6 @@ export default function Practice() {
           Want different subjects? <Link to="/setup" className="link font-semibold">Change my setup</Link>.
         </p>
       )}
-    </section>
+    </>
   )
 }

@@ -2,6 +2,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import Notice from '../components/Notice'
+import { JAMB, subjectLabel } from '../exams'
 import { formatClock, ofLabel, optionForKey, optionLetter, timeWarning, unansweredCount } from '../practice/helpers'
 
 // One mock exam, sat on the screen. The server owns the clock and keeps every choice as soon as it is made; this page shows the countdown, lets the
@@ -242,7 +243,10 @@ export default function MockExam() {
       <div className="glass mb-4 flex items-center justify-between gap-3 p-4">
         <div>
           <p className="m-0 text-sm font-semibold text-muted">Mock exam</p>
-          <p className="m-0 font-bold">{mock.subject}</p>
+          <p className="m-0 font-bold">
+            {mock.exam === JAMB ? 'JAMB · ' : ''}
+            {subjectLabel(mock.subject, mock.exam)}
+          </p>
         </div>
         <div className="text-right">
           <p className="m-0 text-xs font-semibold text-muted">Time left</p>

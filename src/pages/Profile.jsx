@@ -2,9 +2,22 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth/authContext'
-import { examLabel } from '../auth/rules'
+import { JAMB, examsOf, listLabel, subjectLabel } from '../exams'
 import { PasswordField } from '../components/Field'
 import Notice from '../components/Notice'
+
+// a student's subjects, as small labels
+function Chips({ names }) {
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {names.map((s) => (
+        <li key={s} className="rounded-full border border-[var(--glass-border)] px-3 py-1 text-xs font-semibold">
+          {s}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export default function Profile() {
   const { user, logout, endSession } = useAuth()
@@ -15,6 +28,7 @@ export default function Profile() {
   const [password, setPassword] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const jambSubjects = user.jambSubjects || []
 
   async function signOut() {
     setBusy(true)
@@ -60,20 +74,26 @@ export default function Profile() {
           <dd className="m-0 break-all font-semibold">{user.email}</dd>
           <dt className="text-muted">Exam</dt>
           <dd className="m-0 font-semibold">
-            {examLabel(user.exam)} {user.examYear}
+            {listLabel(examsOf(user))} {user.examYear}
           </dd>
           <dt className="text-muted">Class</dt>
           <dd className="m-0 font-semibold">{user.classLevel}</dd>
-          <dt className="text-muted">Subjects</dt>
-          <dd className="m-0">
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {user.subjects.map((s) => (
-                <li key={s} className="rounded-full border border-[var(--glass-border)] px-3 py-1 text-xs font-semibold">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </dd>
+          {user.subjects.length > 0 && (
+            <>
+              <dt className="text-muted">{jambSubjects.length ? 'WAEC/NECO' : 'Subjects'}</dt>
+              <dd className="m-0">
+                <Chips names={user.subjects} />
+              </dd>
+            </>
+          )}
+          {jambSubjects.length > 0 && (
+            <>
+              <dt className="text-muted">JAMB</dt>
+              <dd className="m-0">
+                <Chips names={jambSubjects.map((s) => subjectLabel(s, JAMB))} />
+              </dd>
+            </>
+          )}
         </dl>
 
         {error && <Notice kind="error" className="mb-4">{error}</Notice>}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { clearAdminSession, isSuperAdmin, loadAdminSession, saveAdminSession } from '../admin/adminSession'
-import { dateText, dateTimeText, nairaText, planName, statusName, summaryCards } from '../admin/format'
+import { dateText, dateTimeText, nairaText, planName, statusName, examCountsText, summaryCards } from '../admin/format'
 import AdminMarketers from './AdminMarketers'
 import Brand from '../components/Brand'
 import Field, { PasswordField } from '../components/Field'
@@ -125,6 +125,11 @@ function Dashboard({ session, onSignOut }) {
               <SummaryCard key={card.key} label={card.label} value={card.value} note={card.note} />
             ))}
           </section>
+          {examCountsText(data.counts) && (
+            <p className="m-0 text-sm text-muted">
+              Confirmed students by exam: <strong>{examCountsText(data.counts)}</strong> (one student can count under more than one).
+            </p>
+          )}
 
           <section aria-labelledby="students-title" className="glass p-5">
             <h2 id="students-title" className="m-0 mb-1 text-lg font-extrabold">

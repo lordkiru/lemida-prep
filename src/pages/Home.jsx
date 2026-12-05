@@ -2,26 +2,31 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth/authContext'
-import { examLabel } from '../auth/rules'
+import ExamSwitch from '../components/ExamSwitch'
+import { classPhrase, examsOf, listLabel, subjectLabel, subjectsOf } from '../exams'
 import { ofLabel, seenPercent } from '../practice/helpers'
+import { useTrack } from '../useTrack'
 
 // Home: a greeting, where to carry on, how far each subject has got, and the mistakes waiting to be looked at.
 // If the overview cannot be loaded the page still works: the greeting and a link to Practice are always there.
 export default function Home() {
   const { user } = useAuth()
   const first = (user.name || '').split(' ')[0]
-  const [subjects, setSubjects] = useState(null) // null while loading or if it failed
+  const [track, tracks, chooseTrack] = useTrack(user)
+  const [loaded, setLoaded] = useState({ track: '', subjects: null })
+  const subjects = loaded.track === track ? loaded.subjects : null // null while loading or if it failed
+  const count = subjectsOf(user, track).length
 
   useEffect(() => {
     let cancelled = false
     api.practice
-      .subjects()
-      .then((data) => !cancelled && setSubjects(data.subjects))
+      .subjects(track)
+      .then((data) => !cancelled && setLoaded({ track, subjects: data.subjects }))
       .catch(() => {})
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [track])
 
   const carryOn = (subjects || []).find((s) => s.active)
   const mistakes = (subjects || []).reduce((sum, s) => sum + (s.mistakes || 0), 0)
@@ -34,11 +39,14 @@ export default function Home() {
           {first ? `Hi, ${first}` : 'Hi'}
         </h1>
         <p className="mb-5 text-muted">
-          You are preparing for {examLabel(user.exam)} {user.examYear} in {user.classLevel}, with {user.subjects.length} subject{user.subjects.length === 1 ? '' : 's'}.
+          You are preparing for {listLabel(examsOf(user))} {user.examYear}
+          {classPhrase(user.classLevel)}
+          {tracks.length < 2 ? `, with ${count} subject${count === 1 ? '' : 's'}` : ''}.
         </p>
+        <ExamSwitch user={user} track={track} tracks={tracks} onChoose={chooseTrack} />
         {carryOn ? (
           <Link to={`/practice/session/${carryOn.active.id}`} className="btn-primary">
-            Continue {carryOn.name} ({ofLabel(carryOn.active.answered, carryOn.active.total)} answered)
+            Continue {subjectLabel(carryOn.name, track)} ({ofLabel(carryOn.active.answered, carryOn.active.total)} answered)
           </Link>
         ) : (
           <Link to="/practice" className="btn-primary">
@@ -67,13 +75,13 @@ export default function Home() {
               return (
                 <li key={s.name}>
                   <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                    <span className="font-semibold">{s.name}</span>
+                    <span className="font-semibold">{subjectLabel(s.name, track)}</span>
                     <span className="text-muted">
                       Seen {ofLabel(s.seen, s.available)}
                       {s.mistakes > 0 ? ` · ${s.mistakes} to review` : ''}
                     </span>
                   </div>
-                  <div className="meter" role="progressbar" aria-label={`${s.name}: questions seen`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                  <div className="meter" role="progressbar" aria-label={`${subjectLabel(s.name, track)}: questions seen`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                     <div className="meter-fill" style={{ width: `${percent}%` }} />
                   </div>
                 </li>
