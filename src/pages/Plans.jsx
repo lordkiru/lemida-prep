@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth/authContext'
 import Notice from '../components/Notice'
+import { examsOf, listLabel, tracksOf } from '../exams'
 import { BACK_FROM_PAYSTACK_AFTER_MS, OPEN_PAYSTACK_FOR_MS, POLL_EVERY_MS, POLL_FOR_MS, clearPlanBefore, formatNaira, isPaid, loadPlanBefore, paymentConfirmed, freeIntro, planFeatures, planLine, rememberPlanBefore, returnedFromPaystack, termDeal } from '../billing'
 
 // The plans: Free, Monthly, and 3 months. Paying happens on Paystack's own page; the student comes back here, and this page waits for the server to
@@ -108,7 +109,10 @@ export default function Plans() {
       <h1 id="page-title" className="mb-1 text-2xl font-extrabold">
         Plans
       </h1>
-      <p className="mb-5 text-muted">{freeIntro(catalog.free)}</p>
+      <p className="mb-5 text-muted">
+        {freeIntro(catalog.free)}
+        {tracksOf(user).length > 1 ? ` One plan covers ${listLabel(examsOf(user))}, and they share your mock exams.` : ''}
+      </p>
 
       {payment === 'waiting' && (
         <Notice kind="info" className="mb-5">

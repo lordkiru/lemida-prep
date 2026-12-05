@@ -43,6 +43,12 @@ export function monthText(label) {
   return `${names[Number(match[2]) - 1] || ''} ${match[1]}`.trim()
 }
 
+// "WAEC 12 · NECO 3 · JAMB 5", or '' from a server that does not send it
+export function examCountsText(counts) {
+  const by = counts && counts.studentsByExam
+  return by ? ['WAEC', 'NECO', 'JAMB'].map((exam) => `${exam} ${by[exam] || 0}`).join(' · ') : ''
+}
+
 // The three numbers at the top of the page, as the cards show them
 export function summaryCards(counts) {
   if (!counts) return []

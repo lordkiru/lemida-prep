@@ -80,7 +80,8 @@ export function createApi({ baseUrl, fetchImpl } = {}) {
   }
   const me = {
     get: () => request('/api/prep/me'),
-    saveProfile: ({ exam, classLevel, examYear, subjects }) => send('PUT', '/api/prep/me/profile', { exam, classLevel, examYear, subjects }),
+    // exams: out of WAEC, NECO, JAMB. subjects are the WAEC/NECO ones, jambSubjects the four for JAMB.
+    saveProfile: ({ exams, classLevel, examYear, subjects, jambSubjects }) => send('PUT', '/api/prep/me/profile', { exams, classLevel, examYear, subjects, jambSubjects }),
     setupOptions: () => request('/api/prep/setup-options'),
     // deletes the student's account and everything attached to it; the password is asked for again
     deleteAccount: (password) => send('DELETE', '/api/prep/me', { password }),
@@ -88,12 +89,18 @@ export function createApi({ baseUrl, fetchImpl } = {}) {
 
   // Practice. A question arrives WITHOUT its answer; the answer and explanation come back only after answering it (the server checks the answer).
   const enc = encodeURIComponent
+  // "?exam=JAMB&subject=Physics", leaving out what is not given
+  const query = (params) => {
+    const given = Object.entries(params).filter(([, value]) => value)
+    return given.length ? `?${given.map(([key, value]) => `${key}=${enc(value)}`).join('&')}` : ''
+  }
+  // `exam` is the track, 'SSCE' (WAEC/NECO) or 'JAMB' (see exams.js); left out, the server uses the student's first
   const practice = {
-    subjects: () => request('/api/prep/practice/subjects'),
+    subjects: (exam) => request(`/api/prep/practice/subjects${query({ exam })}`),
     // mode 'mistakes' starts a round made only of the questions the student got wrong; restart throws away the open round first
-    start: ({ subject, restart, mode }) => send('POST', '/api/prep/practice/sessions', { subject, ...(mode === 'mistakes' ? { mode } : {}), ...(restart ? { restart: true } : {}) }),
+    start: ({ subject, exam, restart, mode }) => send('POST', '/api/prep/practice/sessions', { subject, ...(exam ? { exam } : {}), ...(mode === 'mistakes' ? { mode } : {}), ...(restart ? { restart: true } : {}) }),
     // the questions the student got wrong last time, with the right answer and explanation (they have already answered each one)
-    mistakes: (subject) => request(`/api/prep/practice/mistakes${subject ? `?subject=${enc(subject)}` : ''}`),
+    mistakes: ({ exam, subject } = {}) => request(`/api/prep/practice/mistakes${query({ exam, subject })}`),
     // tell us a question has a problem (only a question the student has answered); the reply says nothing about the question
     reportQuestion: (questionId, { reason, comment }) => send('POST', `/api/prep/practice/questions/${enc(questionId)}/report`, comment ? { reason, comment } : { reason }),
     get: (sessionId) => request(`/api/prep/practice/sessions/${enc(sessionId)}`),
@@ -105,9 +112,9 @@ export function createApi({ baseUrl, fetchImpl } = {}) {
   // Mock exams: a timed paper in one subject. The server owns the clock and keeps the saved choices; questions arrive without answers, and the
   // right answers come only with the result, after the paper is handed in or time runs out.
   const mocks = {
-    list: () => request('/api/prep/mocks'),
+    list: (exam) => request(`/api/prep/mocks${query({ exam })}`),
     // questions and minutes are the student's own choices; left out, a mock is the biggest paper at the standard pace
-    start: ({ subject, questions, minutes }) => send('POST', '/api/prep/mocks', { subject, ...(questions ? { questions } : {}), ...(minutes ? { minutes } : {}) }),
+    start: ({ subject, exam, questions, minutes }) => send('POST', '/api/prep/mocks', { subject, ...(exam ? { exam } : {}), ...(questions ? { questions } : {}), ...(minutes ? { minutes } : {}) }),
     get: (mockId) => request(`/api/prep/mocks/${enc(mockId)}`),
     // chosenIndex null takes the answer back
     saveAnswer: (mockId, { questionId, chosenIndex }) => send('PUT', `/api/prep/mocks/${enc(mockId)}/answer`, { questionId, chosenIndex }),

@@ -1,3 +1,5 @@
+import { listLabel } from '../exams.js'
+
 // Small checks the forms run BEFORE asking the server, so a typo is caught instantly. The server repeats and enforces every rule
 // (server/modules/prep/security/passwords.js and validators.js): nothing here is a security measure, only a convenience.
 export const MIN_PASSWORD = 8
@@ -34,5 +36,8 @@ export function safeNext(value) {
   return value
 }
 
-// "WAEC" -> "WAEC", "BOTH" -> "WAEC and NECO"
-export const examLabel = (exam) => (exam === 'BOTH' ? 'WAEC and NECO' : exam || '')
+// "WAEC" -> "WAEC", "BOTH" -> "WAEC and NECO", ["WAEC", "JAMB"] -> "WAEC and JAMB"
+export const examLabel = (exam) => {
+  if (Array.isArray(exam)) return listLabel(exam)
+  return exam === 'BOTH' ? 'WAEC and NECO' : exam || ''
+}

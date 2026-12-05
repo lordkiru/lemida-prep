@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import Notice from '../components/Notice'
 import ReportQuestion from '../components/ReportQuestion'
+import { JAMB, subjectLabel } from '../exams'
 import { optionLetter, scoreMessage } from '../practice/helpers'
 
 // The end of a round: the score, and every question that was missed, with the right answer and why.
@@ -30,7 +31,7 @@ export default function PracticeSummary() {
     setStartError('')
     try {
       // a mistakes round is followed by another mistakes round (or a plain message when none are left), a practice round by a practice round
-      const data = await api.practice.start({ subject: state.summary.subject, mode: state.summary.mode })
+      const data = await api.practice.start({ subject: state.summary.subject, exam: state.summary.exam, mode: state.summary.mode })
       navigate(`/practice/session/${data.session.id}`)
     } catch (err) {
       setStartError(err.message)
@@ -69,7 +70,8 @@ export default function PracticeSummary() {
     <section aria-labelledby="page-title">
       <div className="glass mb-5 p-6 text-center sm:p-8">
         <p className="m-0 text-sm font-semibold text-muted">
-          {s.subject}
+          {s.exam === JAMB ? 'JAMB · ' : ''}
+          {subjectLabel(s.subject, s.exam)}
           {s.mode === 'mistakes' ? ' · Mistakes' : s.allSeen ? ' · Revision' : ''}
         </p>
         <h1 id="page-title" className="mb-1 mt-2 text-5xl font-extrabold">

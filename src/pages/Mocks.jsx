@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { useAuth } from '../auth/authContext'
+import ExamSwitch from '../components/ExamSwitch'
 import Notice from '../components/Notice'
 import { mockGate } from '../billing'
+import { subjectLabel } from '../exams'
+import { useTrack } from '../useTrack'
 import { clampMinutes, durationLabel, formatClock, labelTone, minutesProblem, mockBounds, questionChoices, questionsLabel, timePresets } from '../practice/helpers'
 
 const when = (iso) => {
@@ -27,6 +31,8 @@ function MockSetup({ subject, biggest, timing, pace, exam, busy, onStart }) {
   // on a very short paper two quick choices can land on the same number: show it once
   const presets = timePresets(bounds).filter((p, i, all) => all.findIndex((q) => q.minutes === p.minutes) === i)
   const id = `minutes-${subject.replace(/\W+/g, '-')}`
+  // a JAMB subject on its own has no real paper, so its standard time is called what it is
+  const standardName = exam && exam.practice ? 'Practice timing' : 'Exam timing'
 
   return (
     <div className="grid gap-3">
@@ -68,13 +74,14 @@ function MockSetup({ subject, biggest, timing, pace, exam, busy, onStart }) {
           />
           {presets.map((p) => (
             <button key={p.key} type="button" aria-pressed={Number(minutes) === p.minutes} className={chipClass(Number(minutes) === p.minutes)} onClick={() => setTyped(String(p.minutes))}>
-              {p.label} ({p.minutes})
+              {p.key === 'standard' ? standardName : p.label} ({p.minutes})
             </button>
           ))}
         </div>
         <p id={`${id}-help`} className={`m-0 mt-2 text-xs ${problem ? 'font-semibold text-danger' : 'text-muted'}`} role={problem ? 'alert' : undefined}>
-          {problem || `Exam timing for ${questionsLabel(size)} is ${bounds.standard} minutes. You can choose ${bounds.min} to ${bounds.max}.`}
+          {problem || `${standardName} for ${questionsLabel(size)} is ${bounds.standard} minutes. You can choose ${bounds.min} to ${bounds.max}.`}
           {!problem && exam && exam.known ? ` The real exam's objective paper lasts ${exam.minutes} minutes.` : ''}
+          {!problem && exam && exam.practice ? ' JAMB gives one 2-hour clock for all four subjects, so this is our own pace for one subject.' : ''}
         </p>
       </div>
       <button type="button" className="btn-primary" disabled={busy || Boolean(problem)} onClick={() => onStart({ questions: size, minutes: Number(minutes) === bounds.standard ? undefined : Number(minutes) })}>
@@ -86,6 +93,25 @@ function MockSetup({ subject, biggest, timing, pace, exam, busy, onStart }) {
 
 // Mock exams: a timed paper in one subject. This page says what each paper is, shows the last and best scores, and lists recent papers.
 export default function Mocks() {
+  const { user } = useAuth()
+  const [track, tracks, chooseTrack] = useTrack(user)
+  return (
+    <section aria-labelledby="page-title">
+      <h1 id="page-title" className="mb-1 text-2xl font-extrabold">
+        Mock exams
+      </h1>
+      <p className="mb-5 text-muted">
+        A mock is a timed paper in one subject. You choose your answers and see how you did at the end, not after each question. You can change an answer until you hand the paper in. The
+        clock keeps running if you leave the page.
+      </p>
+      <ExamSwitch user={user} track={track} tracks={tracks} onChoose={chooseTrack} />
+      {/* a new list for each exam, so nothing carries over from the other one */}
+      <MockList key={track} track={track} />
+    </section>
+  )
+}
+
+function MockList({ track }) {
   const navigate = useNavigate()
   const [state, setState] = useState({ status: 'loading', data: null, error: '' })
   const [attempt, setAttempt] = useState(0)
@@ -95,13 +121,13 @@ export default function Mocks() {
   useEffect(() => {
     let cancelled = false
     api.mocks
-      .list()
+      .list(track)
       .then((data) => !cancelled && setState({ status: 'ready', data, error: '' }))
       .catch((err) => !cancelled && setState({ status: 'error', data: null, error: err.message }))
     return () => {
       cancelled = true
     }
-  }, [attempt])
+  }, [attempt, track])
 
   const gate = mockGate(state.data && state.data.allowance)
 
@@ -109,7 +135,7 @@ export default function Mocks() {
     setBusy(subject)
     setErrors((e) => ({ ...e, [subject]: '' }))
     try {
-      const data = await api.mocks.start({ subject, ...choices })
+      const data = await api.mocks.start({ subject, exam: track, ...choices })
       navigate(`/mocks/${data.mock.id}`)
     } catch (err) {
       setErrors((e) => ({ ...e, [subject]: err.message }))
@@ -120,15 +146,7 @@ export default function Mocks() {
   }
 
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title" className="mb-1 text-2xl font-extrabold">
-        Mock exams
-      </h1>
-      <p className="mb-5 text-muted">
-        A mock is a timed paper in one subject. You choose your answers and see how you did at the end, not after each question. You can change an answer until you hand the paper in. The
-        clock keeps running if you leave the page.
-      </p>
-
+    <>
       {state.status === 'loading' && (
         <p role="status" className="text-muted">
           Loading...
@@ -162,7 +180,7 @@ export default function Mocks() {
               return (
                 <li key={s.name} className="glass flex flex-col gap-3 p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="m-0 text-lg font-extrabold">{s.name}</h2>
+                    <h2 className="m-0 text-lg font-extrabold">{subjectLabel(s.name, track)}</h2>
                     {!ready && <span className="chip-amber shrink-0">Coming soon</span>}
                   </div>
                   {ready ? (
@@ -192,7 +210,7 @@ export default function Mocks() {
                           {gate.actionLabel}
                         </Link>
                       ) : (
-                        <MockSetup subject={s.name} biggest={s.questions} timing={state.data.timing} pace={s.secondsPerQuestion} exam={s.exam} busy={busy === s.name} onStart={(choices) => start(s.name, choices)} />
+                        <MockSetup subject={subjectLabel(s.name, track)} biggest={s.questions} timing={state.data.timing} pace={s.secondsPerQuestion} exam={s.exam} busy={busy === s.name} onStart={(choices) => start(s.name, choices)} />
                       )}
                     </div>
                   )}
@@ -208,7 +226,7 @@ export default function Mocks() {
                 {state.data.history.map((h) => (
                   <li key={h.id} className="glass flex flex-wrap items-center justify-between gap-3 p-4">
                     <div>
-                      <p className="m-0 font-bold">{h.subject}</p>
+                      <p className="m-0 font-bold">{subjectLabel(h.subject, track)}</p>
                       <p className="m-0 text-sm text-muted">
                         {when(h.submittedAt)} · {h.total} questions{h.durationSeconds ? ` in ${durationLabel(h.durationSeconds)}` : ''}
                         {h.timedOut ? ' · handed in when time ran out' : ''}
@@ -229,6 +247,6 @@ export default function Mocks() {
           )}
         </>
       )}
-    </section>
+    </>
   )
 }

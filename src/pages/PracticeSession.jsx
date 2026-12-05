@@ -4,6 +4,7 @@ import { api } from '../api'
 import Notice from '../components/Notice'
 import ReportQuestion from '../components/ReportQuestion'
 import { practiceGate } from '../billing'
+import { JAMB, subjectLabel } from '../exams'
 import { firstUnanswered, ofLabel, optionForKey, optionLetter } from '../practice/helpers'
 
 // One practice round: a question at a time. Choose an answer, see at once whether it was right and why, then go on.
@@ -164,7 +165,8 @@ export default function PracticeSession() {
     <section aria-labelledby="question-heading">
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="m-0 text-sm font-semibold text-muted">
-          {session.subject}
+          {session.exam === JAMB ? 'JAMB · ' : ''}
+          {subjectLabel(session.subject, session.exam)}
           {session.mode === 'mistakes' ? ' · Mistakes' : session.allSeen ? ' · Revision' : ''}
         </p>
         <Link to="/practice" className="link text-sm font-semibold">

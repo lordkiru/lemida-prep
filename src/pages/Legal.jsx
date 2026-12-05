@@ -30,7 +30,7 @@ export function Privacy() {
   return (
     <Page title="Privacy policy">
       <p className="m-0">
-        Lemida Exam Prep is a practice app for SS2 and SS3 students, run by Lemida IT Solutions (&ldquo;we&rdquo;). This page explains what we keep about you, why, who helps us
+        Lemida Exam Prep is a practice app for students preparing for secondary school and university entrance exams, run by Lemida IT Solutions (&ldquo;we&rdquo;). This page explains what we keep about you, why, who helps us
         run the app, and how to have it deleted. We have tried to keep it short and plain.
       </p>
 
@@ -122,8 +122,8 @@ export function Terms() {
 
       <H>What Exam Prep is</H>
       <p className="m-0">
-        Lemida Exam Prep is a practice tool made by Lemida IT Solutions. It helps you practise with questions for SS2 and SS3 subjects. It is independent: it is not run by,
-        or connected to, WAEC or NECO. Practising here cannot promise any result in a real exam.
+        Lemida Exam Prep is a practice tool made by Lemida IT Solutions. It helps you practise with questions for secondary school and university entrance subjects. It is
+        independent: it is not run by, or connected to, WAEC, NECO or JAMB. Practising here cannot promise any result in a real exam.
       </p>
 
       <H>Your account</H>

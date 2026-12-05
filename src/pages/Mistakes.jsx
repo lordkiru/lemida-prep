@@ -1,13 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { useAuth } from '../auth/authContext'
+import ExamSwitch from '../components/ExamSwitch'
 import Notice from '../components/Notice'
 import ReportQuestion from '../components/ReportQuestion'
+import { subjectLabel, trackLabel } from '../exams'
 import { missedLabel, optionLetter, questionsLabel } from '../practice/helpers'
+import { useTrack } from '../useTrack'
 
 // Mistakes: the questions the student got wrong last time, with the right answer and why, so they can learn from them. A button starts a round
 // made only of the ones in the chosen subject. A question leaves the list the next time it is answered correctly.
 export default function Mistakes() {
+  const { user } = useAuth()
+  const [track, tracks, chooseTrack] = useTrack(user)
+  const examSwitch = <ExamSwitch user={user} track={track} tracks={tracks} onChoose={chooseTrack} />
+  // a new page for each exam, so nothing carries over from the other one
+  return <MistakeList key={track} track={track} examSwitch={examSwitch} examName={tracks.length > 1 ? trackLabel(track, user) : ''} />
+}
+
+function MistakeList({ track, examSwitch, examName }) {
   const navigate = useNavigate()
   const [state, setState] = useState({ status: 'loading', data: null, error: '' })
   const [attempt, setAttempt] = useState(0)
@@ -18,19 +30,19 @@ export default function Mistakes() {
   useEffect(() => {
     let cancelled = false
     api.practice
-      .mistakes()
+      .mistakes({ exam: track })
       .then((data) => !cancelled && setState({ status: 'ready', data, error: '' }))
       .catch((err) => !cancelled && setState({ status: 'error', data: null, error: err.message }))
     return () => {
       cancelled = true
     }
-  }, [attempt])
+  }, [attempt, track])
 
   async function practise(name) {
     setStarting(true)
     setStartError('')
     try {
-      const data = await api.practice.start({ subject: name, mode: 'mistakes' })
+      const data = await api.practice.start({ subject: name, exam: track, mode: 'mistakes' })
       navigate(`/practice/session/${data.session.id}`)
     } catch (err) {
       setStartError(err.message)
@@ -44,6 +56,7 @@ export default function Mistakes() {
         <h1 id="page-title" className="mb-2 text-2xl font-extrabold">
           Mistakes
         </h1>
+        {examSwitch}
         <p role="status" className="text-muted">
           Loading...
         </p>
@@ -56,6 +69,7 @@ export default function Mistakes() {
         <h1 id="page-title" className="mb-3 text-2xl font-extrabold">
           Mistakes
         </h1>
+        {examSwitch}
         <Notice kind="error">{state.error}</Notice>
         <button type="button" className="btn-primary mt-4" onClick={() => { setState({ status: 'loading', data: null, error: '' }); setAttempt((n) => n + 1) }}>
           Try again
@@ -74,7 +88,8 @@ export default function Mistakes() {
         <h1 id="page-title" className="mb-2 text-2xl font-extrabold">
           Mistakes
         </h1>
-        <p className="mb-4">You have no mistakes to look at. Questions you get wrong in Practice will appear here, with the right answer and why, so you can learn from them.</p>
+        {examSwitch}
+        <p className="mb-4">You have no {examName ? `${examName} ` : ''}mistakes to look at. Questions you get wrong in Practice will appear here, with the right answer and why, so you can learn from them.</p>
         <Link to="/practice" className="btn-primary">
           Go to Practice
         </Link>
@@ -90,9 +105,10 @@ export default function Mistakes() {
       <p className="mb-4 text-muted">
         {questionsLabel(total)} to learn from. A question leaves this list when you answer it correctly.
       </p>
+      {examSwitch}
 
       <div role="group" aria-label="Show mistakes from" className="mb-5 flex flex-wrap gap-2">
-        {[['', `All (${total})`], ...subjects.map((s) => [s, `${s} (${counts[s]})`])].map(([value, label]) => (
+        {[['', `All (${total})`], ...subjects.map((s) => [s, `${subjectLabel(s, track)} (${counts[s]})`])].map(([value, label]) => (
           <button
             key={value || 'all'}
             type="button"
@@ -107,7 +123,7 @@ export default function Mistakes() {
 
       {subject && (
         <div className="glass mb-5 flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="m-0 text-sm font-semibold">Practise your {subject} mistakes in a short round.</p>
+          <p className="m-0 text-sm font-semibold">Practise your {subjectLabel(subject, track)} mistakes in a short round.</p>
           <button type="button" className="btn-primary" disabled={starting} onClick={() => practise(subject)}>
             {starting ? 'Starting...' : `Practise these (${Math.min(counts[subject], 10)})`}
           </button>
@@ -119,7 +135,7 @@ export default function Mistakes() {
         {shown.map((m, n) => (
           <li key={m.id} className="glass p-5">
             <p className="m-0 mb-1 text-xs font-semibold text-muted">
-              {m.subject} · {m.topic} · {missedLabel(m.wrong)}
+              {subjectLabel(m.subject, track)} · {m.topic} · {missedLabel(m.wrong)}
             </p>
             <p className="m-0 mb-3 font-bold leading-snug">
               {n + 1}. {m.text}
