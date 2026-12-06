@@ -8,6 +8,7 @@ import { mockGate } from '../billing'
 import { subjectLabel } from '../exams'
 import { useTrack } from '../useTrack'
 import { clampMinutes, durationLabel, formatClock, labelTone, minutesProblem, mockBounds, questionChoices, questionsLabel, timePresets } from '../practice/helpers'
+import { paper2Line } from '../theory/helpers'
 
 const when = (iso) => {
   try {
@@ -231,6 +232,13 @@ function MockList({ track }) {
                         {when(h.submittedAt)} · {h.total} questions{h.durationSeconds ? ` in ${durationLabel(h.durationSeconds)}` : ''}
                         {h.timedOut ? ' · handed in when time ran out' : ''}
                       </p>
+                      {h.theory && (
+                        <p className="m-0 text-sm">
+                          <Link to={`/mocks/${h.id}/theory`} className="link inline-flex min-h-11 items-center font-semibold">
+                            {paper2Line(h.theory)}
+                          </Link>
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <span className={`score-badge is-${labelTone(h.label)}`}>

@@ -122,6 +122,16 @@ export function createApi({ baseUrl, fetchImpl } = {}) {
     result: (mockId) => request(`/api/prep/mocks/${enc(mockId)}/result`),
   }
 
+  // Paper 2 of a handed-in mock: theory, answered on paper and marked by the student. Every call answers { theory }: where the paper stands.
+  const theoryPaper = {
+    get: (mockId) => request(`/api/prep/mocks/${enc(mockId)}/theory`),
+    start: (mockId) => send('POST', `/api/prep/mocks/${enc(mockId)}/theory`, {}),
+    submit: (mockId) => send('POST', `/api/prep/mocks/${enc(mockId)}/theory/submit`, {}),
+    choose: (mockId, chosen) => send('PUT', `/api/prep/mocks/${enc(mockId)}/theory/choices`, { chosen }),
+    saveMarks: (mockId, questionId, marks) => send('PUT', `/api/prep/mocks/${enc(mockId)}/theory/marks`, { questionId, marks }),
+    finish: (mockId) => send('POST', `/api/prep/mocks/${enc(mockId)}/theory/finish`, {}),
+  }
+
   // Plans and payment. initialize only asks for a Paystack payment page ({ authorizationUrl }); the plan switches on later, when Paystack tells the
   // server the money arrived, and /api/prep/me then shows it.
   const billing = {
@@ -160,7 +170,7 @@ export function createApi({ baseUrl, fetchImpl } = {}) {
     dashboard: () => request('/api/prep/marketer/dashboard'),
   }
 
-  return { baseUrl: base, request, health, auth, me, practice, mocks, billing, admin, marketer, onSessionEnded }
+  return { baseUrl: base, request, health, auth, me, practice, mocks, theoryPaper, billing, admin, marketer, onSessionEnded }
 }
 
 export const api = createApi({ baseUrl: import.meta.env?.VITE_API_URL })
