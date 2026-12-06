@@ -20,6 +20,7 @@ import PracticeSession from './pages/PracticeSession'
 import PracticeSummary from './pages/PracticeSummary'
 import Profile from './pages/Profile'
 import Setup from './pages/Setup'
+import TheoryPaper from './pages/TheoryPaper'
 import Forgot from './pages/auth/Forgot'
 import Login from './pages/auth/Login'
 import Reset from './pages/auth/Reset'
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="mocks" element={<Mocks />} />
             <Route path="mocks/:mockId" element={<MockExam />} />
             <Route path="mocks/:mockId/result" element={<MockResult />} />
+            <Route path="mocks/:mockId/theory" element={<TheoryPaper />} />
             <Route path="mistakes" element={<Mistakes />} />
             <Route path="plans" element={<Plans />} />
             <Route path="profile" element={<Profile />} />

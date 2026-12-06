@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import Notice from '../components/Notice'
+import Paper2Card from '../components/Paper2Card'
 import ReportQuestion from '../components/ReportQuestion'
 import { JAMB, subjectLabel } from '../exams'
 import { durationLabel, labelTone, optionLetter } from '../practice/helpers'
@@ -123,6 +124,8 @@ export default function MockResult() {
           This label is only for practice. {m.exam === JAMB ? 'It is not a JAMB score and does not predict one.' : 'It is not a WAEC or NECO grade and does not predict one.'}
         </p>
       </div>
+
+      <Paper2Card key={m.id} mockId={m.id} />
 
       {m.byTopic.length > 0 && (
         <div className="glass mb-5 p-5 sm:p-6">

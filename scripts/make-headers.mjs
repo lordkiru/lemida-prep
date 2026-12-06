@@ -37,7 +37,8 @@ export function contentSecurityPolicy({ html, apiUrl = DEFAULT_API }) {
     // inline styles: React sets a few style attributes (progress bars), and the page has a tiny <style> for the first paint
     `style-src 'self' 'unsafe-inline'${usesGoogleFonts ? ' https://fonts.googleapis.com' : ''}`,
     `font-src 'self' data:${usesGoogleFonts ? ' https://fonts.gstatic.com' : ''}`,
-    "img-src 'self' data:",
+    // res.cloudinary.com: where question diagrams are kept
+    "img-src 'self' data: https://res.cloudinary.com",
     `connect-src 'self' ${api}`,
     "manifest-src 'self'",
     "worker-src 'self'",
